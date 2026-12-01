@@ -184,13 +184,10 @@ jobs:
             `--security-opt seccomp=unconfined`
           - **无额外动态库**：官方构建未编译 CPU 绑定，无需 hwloc
 
-          **文档**：[快速开始](https://github.com/lj5645/tracker-enhanced/wiki/Getting-Started-zh) ·
-          [配置说明](https://github.com/lj5645/tracker-enhanced/wiki/Configuration-zh) ·
-          [增强功能](https://github.com/lj5645/tracker-enhanced/wiki/Features-zh) ·
-          [监控](https://github.com/lj5645/tracker-enhanced/wiki/Monitoring-zh) ·
-          [性能调优](https://github.com/lj5645/tracker-enhanced/wiki/Performance-Tuning-zh) ·
-          [部署](https://github.com/lj5645/tracker-enhanced/wiki/Deployment-zh) ·
-          [更新日志](https://github.com/lj5645/tracker-enhanced/wiki/Changelog-zh)
+          **文档**
+
+          - [快速开始](https://github.com/lj5645/tracker-enhanced/wiki/Getting-Started-zh) ｜ [配置说明](https://github.com/lj5645/tracker-enhanced/wiki/Configuration-zh) ｜ [增强功能](https://github.com/lj5645/tracker-enhanced/wiki/Features-zh)
+          - [监控](https://github.com/lj5645/tracker-enhanced/wiki/Monitoring-zh) ｜ [性能调优](https://github.com/lj5645/tracker-enhanced/wiki/Performance-Tuning-zh) ｜ [部署](https://github.com/lj5645/tracker-enhanced/wiki/Deployment-zh) ｜ [更新日志](https://github.com/lj5645/tracker-enhanced/wiki/Changelog-zh)
 
           ---
 
@@ -221,13 +218,10 @@ jobs:
             `--security-opt seccomp=unconfined`
           - **No extra shared libraries**: official builds exclude CPU pinning, no hwloc needed
 
-          **Docs**: [Getting Started](https://github.com/lj5645/tracker-enhanced/wiki/Getting-Started) ·
-          [Configuration](https://github.com/lj5645/tracker-enhanced/wiki/Configuration) ·
-          [Features](https://github.com/lj5645/tracker-enhanced/wiki/Features) ·
-          [Monitoring](https://github.com/lj5645/tracker-enhanced/wiki/Monitoring) ·
-          [Performance Tuning](https://github.com/lj5645/tracker-enhanced/wiki/Performance-Tuning) ·
-          [Deployment](https://github.com/lj5645/tracker-enhanced/wiki/Deployment) ·
-          [Changelog](https://github.com/lj5645/tracker-enhanced/wiki/Changelog)
+          **Documentation**
+
+          - [Getting Started](https://github.com/lj5645/tracker-enhanced/wiki/Getting-Started) ｜ [Configuration](https://github.com/lj5645/tracker-enhanced/wiki/Configuration) ｜ [Features](https://github.com/lj5645/tracker-enhanced/wiki/Features)
+          - [Monitoring](https://github.com/lj5645/tracker-enhanced/wiki/Monitoring) ｜ [Performance Tuning](https://github.com/lj5645/tracker-enhanced/wiki/Performance-Tuning) ｜ [Deployment](https://github.com/lj5645/tracker-enhanced/wiki/Deployment) ｜ [Changelog](https://github.com/lj5645/tracker-enhanced/wiki/Changelog)
 
         draft: false
         prerelease: ${{ inputs.prerelease == true }}
