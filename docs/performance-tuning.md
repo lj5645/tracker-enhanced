@@ -39,7 +39,19 @@ tracker 无感知）、SYN 溢出、TIME_WAIT 耗尽端口。
 | `net.ipv4.tcp_tw_reuse` | 2（仅 loopback） | **1（全部启用）** | 允许复用 TIME_WAIT 连接。对 tracker 作为**服务端**影响有限（主要利好主动连接），但无害 |
 | `net.ipv4.ip_local_port_range` | 32768-60999 | **10240-65535** | 临时端口范围。tracker 主动连接（如拉取配置/回源）或系统内其他客户端进程需要 |
 
-### 2.2 脚本额外处理的事项
+### 2.2 ulimit / ring / RPS（v2 新增）
+
+- **ulimit**：`/etc/security/limits.conf` 写入 nofile=1048576（标记块，幂等），
+  systemd 环境另写 `/etc/systemd/system.conf.d/90-tracker-tune.conf`
+  的 `DefaultLimitNOFILE`（服务自身也要放开，否则 limits.conf 对 systemd
+  服务无效）
+- **网卡 ring buffer**（`--with-ring`，可选）：用 ethtool 把 RX/TX 调到
+  硬件上限；虚拟网卡（virtio）通常不支持，自动 SKIP
+- **RPS/RFS**（`--with-rps`，可选）：按 CPU 数生成掩码写入
+  `/sys/class/net/<nic>/queues/rx-*/rps_cpus`，并设
+  `rps_sock_flow_entries=32768`；容器内通常不可用
+
+### 2.3 conntrack hashsize 与 NOTRACK 豁免
 
 - **`nf_conntrack hashsize = 1048576`**（`/etc/modprobe.d/nf_conntrack.conf` +
   `/sys/module/nf_conntrack/parameters/hashsize`）：哈希桶数量。建议为
@@ -62,34 +74,42 @@ tracker 无感知）、SYN 溢出、TIME_WAIT 耗尽端口。
 ## 3. 使用方法
 
 ```bash
-# 首次部署：先自检环境，再应用（幂等，可重复执行）
-sudo /usr/local/sbin/tracker-tune.sh check
-sudo /usr/local/sbin/tracker-tune.sh apply
+# 环境自检（只读，不改任何配置）
+sudo ./tracker-tune.sh check
 
-# 查看状态（参数一致性 + conntrack 使用率 + NOTRACK 命中 + tracker 进程）
-sudo /usr/local/sbin/tracker-tune.sh status
+# 应用优化：sysctl + ulimit + NOTRACK + 开机持久化
+sudo ./tracker-tune.sh apply
 
-# 微调单个参数（会写入 sysctl.d 并立即生效）
-sudo /usr/local/sbin/tracker-tune.sh set net.core.somaxconn 65535
+# 额外：把网卡 ring buffer 调到硬件上限（需 ethtool）
+sudo ./tracker-tune.sh apply --with-ring
 
-# 如果 tracker 换了端口或多开，追加 NOTRACK
-sudo /usr/local/sbin/tracker-tune.sh notrack-add 6970
-sudo /usr/local/sbin/tracker-tune.sh notrack-remove 6970
+# 额外：启用 RPS/RFS（多核软中断分流，虚拟网卡通常不可用）
+sudo ./tracker-tune.sh apply --with-rps
 
-# 回滚全部改动（备份到 /root/network-backup/）
-sudo /usr/local/sbin/tracker-tune.sh rollback
+# 状态总览（发行版、11 项参数、conntrack、NOTRACK、tracker 进程）
+sudo ./tracker-tune.sh status
+
+# 微调单个参数（写入 params.conf 并立即生效）
+sudo ./tracker-tune.sh set net.core.somaxconn 32768
+
+# 追加 / 移除免 conntrack 端口
+sudo ./tracker-tune.sh notrack-add 6970
+sudo ./tracker-tune.sh notrack-remove 6970
+
+# 回滚（备份到 /root/network-backup/）
+sudo ./tracker-tune.sh rollback
 ```
 
 配置文件：
 
 | 文件 | 内容 |
 |---|---|
-| `/etc/tracker-tune/params.conf` | 当前期望的内核参数（`set` 会更新这里） |
-| `/etc/tracker-tune/ports.conf` | 免 conntrack 跟踪的端口列表 |
+| `/etc/tracker-tune/params.conf` | 期望的内核参数（`set` 会更新） |
+| `/etc/tracker-tune/ports.conf` | 免 conntrack 跟踪的端口 |
 | `/etc/sysctl.d/99-conntrack.conf` | 由脚本生成，勿手改 |
 | `/usr/local/sbin/tracker-notrack.sh` | 由脚本生成，勿手改 |
 
----
+`apply` 是幂等的：重复执行为同样结果，不会覆盖 `params.conf` 里已有的值。
 
 ## 4. 兼容性
 
@@ -123,14 +143,34 @@ sudo /usr/local/sbin/tracker-tune.sh rollback
 
 ### 4.2 支持矩阵
 
+v2 按 `/etc/os-release` 自动探测家族，包管理器与 init 系统均自适应：
+
 | 系统 | 状态 | 说明 |
 |---|---|---|
-| Debian 12/13 | ✅ 已验证（生产） | iptables 默认 nf_tables 后端，`-j NOTRACK` 由兼容层翻译为 `ct notrack`，实测命中正常 |
-| Ubuntu 22.04/24.04 | ✅ 预期可用 | 同上（与 Debian 系一致） |
-| RHEL / Rocky / Alma 9 | ⚠️ 需处理 firewalld | 默认启用 firewalld，reload 会清 raw 表规则；建议先配置 firewalld direct 规则或停用 |
-| Alpine / OpenRC 系 | ❌ 不支持开箱运行 | 无 systemd；需手工集成（见 4.1） |
-| 容器（无 systemd） | ❌ 不支持 | `sysctl` 多为只读，且无法安装 unit；调优应在宿主机做 |
-| 纯 nftables（无 iptables 兼容层） | ⚠️ 部分可用 | sysctl 部分正常，NOTRACK 需改用 nft 命令 |
+| Debian 12 / 13 | ✅ 已验证 | systemd + apt；iptables-nft 下 NOTRACK 正常 |
+| Ubuntu 20.04 / 22.04 / 24.04 | ✅ 预期可用 | 同 Debian 系 |
+| RHEL / Rocky / Alma 8 / 9 | ⚠️ 需处理 firewalld | `firewall-cmd --reload` 会清 raw 表规则；建议用 firewalld direct 规则或在 reload 后重跑 notrack |
+| Fedora | ✅ 预期可用 | dnf + systemd |
+| openSUSE / SLES | ✅ 预期可用 | zypper + systemd |
+| Arch / Manjaro | ✅ 预期可用 | pacman + systemd |
+| Alpine | ⚠️ 部分可用 | OpenRC 走 `/etc/local.d`；busybox 缺部分工具时依赖项会 SKIP |
+| CentOS 7 | ⚠️ 部分可用 | sysvinit 走 `/etc/rc.local`；bash 3.2 已兼容（脚本不用关联数组） |
+| 容器（无 systemd） | ⚠️ 部分可用 | sysctl 多为只读，NOTRACK 需宿主操作 |
+
+### 4.2.1 init 与持久化方式
+
+| init | 持久化位置 |
+|---|---|
+| systemd | `/etc/systemd/system/tracker-tune.service`（oneshot + RemainAfterExit） |
+| OpenRC | `/etc/local.d/tracker-tune.start` |
+| sysvinit | `/etc/rc.local` 追加标记块 |
+
+### 4.2.2 防火墙后端
+
+| 后端 | NOTRACK 实现 |
+|---|---|
+| iptables-legacy / iptables-nft | `iptables -t raw ... -j NOTRACK` |
+| 纯 nftables | 自建 `inet tracker_raw` 表与 prerouting/output 链，加 `notrack` 规则 |
 
 ### 4.3 判断当前环境
 
@@ -145,7 +185,7 @@ ls /sys/module/nf_conntrack             # 存在则模块已加载
 
 ## 5. 重要限制与坑
 
-### 4.1 NOTRACK 与 NAT / Docker 端口映射冲突
+### 5.1 NOTRACK 与 NAT / Docker 端口映射冲突
 
 **NOTRACK 会让该端口上的连接不被 conntrack 跟踪，而 DNAT（端口映射）依赖
 conntrack**。因此：
@@ -158,7 +198,7 @@ conntrack**。因此：
 判断方法：`iptables -t nat -L PREROUTING -n | grep 6969`，如果有 DNAT
 规则，就不要对该端口 `notrack-add`。
 
-### 4.2 与 /etc/sysctl.conf 的重复配置冲突
+### 5.2 与 /etc/sysctl.conf 的重复配置冲突
 
 同一参数若同时出现在 `/etc/sysctl.conf` 和 `/etc/sysctl.d/99-conntrack.conf`
 且取值不同，谁生效取决于加载顺序（`sysctl --system` 会读
@@ -170,7 +210,7 @@ conntrack**。因此：
 `/etc/sysctl.d/99-conntrack.conf` 管理。排查时直接看
 `tracker-tune.sh status` 的「不一致」行。
 
-### 4.3 tcp_tw_reuse 的语义
+### 5.3 tcp_tw_reuse 的语义
 
 - `0` = 关闭
 - `1` = 对所有连接启用
@@ -179,7 +219,7 @@ conntrack**。因此：
 tracker 作为服务端基本不主动建连，这项主要影响本机上的其他客户端程序，
 调成 1 收益有限但安全。
 
-### 4.4 hashsize 不可逆
+### 5.4 hashsize 不可逆
 
 `hashsize` 只能在线**调大**，调小必须重启。`rollback` 会提示这一点。
 
