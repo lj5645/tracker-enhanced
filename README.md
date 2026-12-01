@@ -41,7 +41,7 @@
 
 | 要求 | 说明 |
 |---|---|
-| **glibc ≥ 2.35** | Debian 12+、Ubuntu 22.04+ 满足；Ubuntu 20.04（2.31）、Debian 11（2.31）不满足 |
+| **glibc ≥ 2.34** | Debian 12+、Ubuntu 22.04+、RHEL 9 满足；Ubuntu 20.04（2.31）、Debian 11（2.31）不满足 |
 | **内核 ≥ 5.8**（HTTP / WebSocket） | glommio 依赖 io_uring；Docker 内需 `--security-opt seccomp=unconfined`；UDP 无此要求 |
 | **无额外动态库** | 官方 Release **未编译 CPU 绑定功能**，不需要 hwloc / libhwloc；需要该功能请自行编译 |
 
