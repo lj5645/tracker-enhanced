@@ -1,5 +1,25 @@
 # 更新日志
 
+## v1.5.21
+
+### 构建：官方 Release 不再编译 CPU 绑定（cpu-pinning）功能
+
+- **原因**：`cpu-pinning` 通过 pkg-config **动态链接 `libhwloc.so.15`**，导致所有
+  部署（即使从不开启该功能）都必须在系统里安装 hwloc 库，否则启动即报
+  `error while loading shared libraries: libhwloc.so.15: cannot open shared
+  object file`。这是"换台机器跑不起来"的隐藏门槛之一
+- **改动**：发布构建的 features 中去掉 `cpu-pinning`（`udp,http,ws,prometheus,mimalloc`）
+- **影响**：
+  - 二进制**除 glibc 外不再依赖任何额外动态库**，下载即用
+  - 配置项 `[http.cpu_pinning]` 仍然存在于配置解析中，但该功能**未被编译**，
+    设置 `active = true` 不会生效（也不会报错）
+  - 需要 CPU 绑定的用户请自行编译：`--features cpu-pinning`（编译时需
+    `libhwloc-dev`）
+- **发布页与 README 已明确标注**"本版本未编译 CPU 绑定功能"，并补充了：
+  - glibc ≥ 2.35 要求
+  - HTTP / WebSocket 需要内核 ≥ 5.8（io_uring，UDP 不受限）
+  - 容器内需放开 seccomp（`--security-opt seccomp=unconfined`）
+
 ## v1.5.20
 
 ### 构建：Linux 二进制改用 Debian 11 基线，提升跨发行版兼容性

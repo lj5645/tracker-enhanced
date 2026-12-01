@@ -80,9 +80,10 @@ jobs:
         fi
 
         features="$features,prometheus,mimalloc"
-        if [ "${{ inputs.build_http }}" = "true" ]; then
-          features="$features,cpu-pinning"
-        fi
+        # cpu-pinning is deliberately NOT enabled for release binaries: it
+        # links libhwloc.so dynamically, so every deployment would need the
+        # hwloc package installed even though the feature is off by default.
+        # Users who want it can build from source with --features cpu-pinning.
 
         echo "features=$features" >> "$GITHUB_OUTPUT"
         echo "Building with features: $features"
@@ -165,7 +166,7 @@ jobs:
           - TCP Keepalive（死连接快速清理）
           - 连接数限制（防止连接风暴）
           - Socket 缓冲区优化（防止高负载丢包）
-          - CPU 绑定（可选，需要 hwloc）
+          - CPU 绑定（源码支持；**本版本未编译此功能**）
           - 热重载配置（SIGUSR1/SIGUSR2）
           - Prometheus 指标导出
 
@@ -193,9 +194,13 @@ jobs:
           示例配置与封禁列表示例请从仓库根目录获取，Release 仅提供编译产物。
 
           ### 运行时依赖
-          - HTTP Tracker 需要 Linux 5.8+（依赖 glommio/io_uring）
-          - 如启用 CPU 绑定功能，需安装: `sudo apt-get install libhwloc15`
-          - UDP Tracker 支持 Linux 和 Windows
+          - **glibc ≥ 2.35**（Debian 12+ / Ubuntu 22.04+ 满足；Ubuntu 20.04、Debian 11 不满足）
+          - HTTP / WebSocket Tracker 需要 **Linux 内核 ≥ 5.8**（glommio 依赖 io_uring；
+            容器内需放开 seccomp，例如 `--security-opt seccomp=unconfined`）
+          - **本版本未编译 CPU 绑定功能，无需安装 hwloc / libhwloc**；
+            二进制除 glibc 外不需要任何额外动态库
+          - 需要 CPU 绑定功能请自行编译：`--features cpu-pinning`（编译时需 libhwloc-dev）
+          - UDP Tracker 支持 Linux 和 Windows（无 io_uring 要求）
 
           ### 系统优化建议
           ```bash

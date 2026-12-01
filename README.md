@@ -28,7 +28,7 @@
 - **TCP Keepalive** - 快速检测和清理死连接
 - **连接数限制** - 防止连接风暴导致内存耗尽
 - **Socket 缓冲区** - 可配置的收发缓冲区大小，防止高负载丢包
-- **CPU 绑定** - 可选的工作线程 CPU 核心绑定（需要 hwloc）
+- **CPU 绑定** - 工作线程 CPU 核心绑定（源码支持；**官方 Release 未编译此功能**，需自行编译时加 `--features cpu-pinning`）
 - **热重载** - 通过信号重载配置，无需重启服务
 
 ## 快速开始
@@ -37,14 +37,13 @@
 
 从 [GitHub Releases](https://github.com/lj5645/tracker-enhanced/releases) 下载最新版本。
 
-### 2. 安装运行时依赖（仅 Linux HTTP 模式）
+### 2. 运行环境要求（仅 Linux）
 
-```bash
-# 如果启用了 CPU 绑定功能（cpu-pinning feature）
-sudo apt-get install -y libhwloc15
-
-# 如果未启用 CPU 绑定，无需额外依赖
-```
+| 要求 | 说明 |
+|---|---|
+| **glibc ≥ 2.35** | Debian 12+、Ubuntu 22.04+ 满足；Ubuntu 20.04（2.31）、Debian 11（2.31）不满足 |
+| **内核 ≥ 5.8**（HTTP / WebSocket） | glommio 依赖 io_uring；Docker 内需 `--security-opt seccomp=unconfined`；UDP 无此要求 |
+| **无额外动态库** | 官方 Release **未编译 CPU 绑定功能**，不需要 hwloc / libhwloc；需要该功能请自行编译 |
 
 ### 3. 配置
 
@@ -397,7 +396,7 @@ tcp_keepalive_interval_secs = 10
 tcp_keepalive_probes = 3
 
 [cpu_pinning]
-active = false          # 启用需安装 hwloc: sudo apt-get install libhwloc15
+active = false          # 官方二进制未编译此功能；自行编译时需 libhwloc-dev
 direction = "ascending"
 core_offset = 0
 ```
