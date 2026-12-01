@@ -151,12 +151,18 @@ jobs:
         tag_name: ${{ inputs.version }}
         name: Aquatic Tracker 增强版 ${{ inputs.version }}
         body: |
-          ## Aquatic BitTorrent Tracker 增强版 ${{ inputs.version }}
+          ## Aquatic BitTorrent Tracker (Enhanced) ${{ inputs.version }}
+
+          [中文](#中文) | [English](#english)
+
+          ---
+
+          ### 中文
 
           高性能 BitTorrent Tracker（UDP / HTTP / WebSocket）。
-          **完整文档、全部配置项与运维指南见 [Wiki](https://github.com/lj5645/tracker-enhanced/wiki)。**
+          完整文档：[Wiki 中文首页](https://github.com/lj5645/tracker-enhanced/wiki/Home-zh)
 
-          ### 快速开始
+          **快速开始**
 
           | 平台 | 文件 | 协议 |
           |------|------|------|
@@ -169,29 +175,59 @@ jobs:
           ./aquatic-linux-x86_64 udp  -c config.toml
           ./aquatic-linux-x86_64 http -c config.toml
           ./aquatic-linux-x86_64 ws   -c config.toml
-
-          # Windows（仅 UDP）
-          .\aquatic-windows-x86_64.exe udp -c config.toml
           ```
 
-          ### 环境要求
+          **环境要求**
 
           - **glibc ≥ 2.34**（Debian 12+、Ubuntu 22.04+、RHEL 9；Ubuntu 20.04 / Debian 11 不满足）
-          - HTTP / WebSocket 需要 **Linux 内核 ≥ 5.8**（io_uring）；容器内需
+          - HTTP / WebSocket 需 **Linux 内核 ≥ 5.8**（io_uring）；容器内需
             `--security-opt seccomp=unconfined`
-          - **无额外动态库依赖**：官方构建未编译 CPU 绑定，无需 hwloc / libhwloc
+          - **无额外动态库**：官方构建未编译 CPU 绑定，无需 hwloc
 
-          ### 文档
+          **文档**：[快速开始](https://github.com/lj5645/tracker-enhanced/wiki/Getting-Started-zh) ·
+          [配置说明](https://github.com/lj5645/tracker-enhanced/wiki/Configuration-zh) ·
+          [增强功能](https://github.com/lj5645/tracker-enhanced/wiki/Features-zh) ·
+          [监控](https://github.com/lj5645/tracker-enhanced/wiki/Monitoring-zh) ·
+          [性能调优](https://github.com/lj5645/tracker-enhanced/wiki/Performance-Tuning-zh) ·
+          [部署](https://github.com/lj5645/tracker-enhanced/wiki/Deployment-zh) ·
+          [更新日志](https://github.com/lj5645/tracker-enhanced/wiki/Changelog-zh)
 
-          | 主题 | 中文 | English |
-          |---|---|---|
-          | 快速开始（含从零安装） | [快速开始](https://github.com/lj5645/tracker-enhanced/wiki/Getting-Started-zh) | [Getting Started](https://github.com/lj5645/tracker-enhanced/wiki/Getting-Started) |
-          | **全部配置项** | [配置说明](https://github.com/lj5645/tracker-enhanced/wiki/Configuration-zh) | [Configuration](https://github.com/lj5645/tracker-enhanced/wiki/Configuration) |
-          | 封禁 / 过滤 / 自动封禁 | [增强功能](https://github.com/lj5645/tracker-enhanced/wiki/Features-zh) | [Features](https://github.com/lj5645/tracker-enhanced/wiki/Features) |
-          | 监控 | [监控](https://github.com/lj5645/tracker-enhanced/wiki/Monitoring-zh) | [Monitoring](https://github.com/lj5645/tracker-enhanced/wiki/Monitoring) |
-          | 内核调优 / NOTRACK | [性能调优](https://github.com/lj5645/tracker-enhanced/wiki/Performance-Tuning-zh) | [Performance Tuning](https://github.com/lj5645/tracker-enhanced/wiki/Performance-Tuning) |
-          | systemd / 升级 / 日志 | [部署](https://github.com/lj5645/tracker-enhanced/wiki/Deployment-zh) | [Deployment](https://github.com/lj5645/tracker-enhanced/wiki/Deployment) |
-          | 版本变更 | [更新日志](https://github.com/lj5645/tracker-enhanced/wiki/Changelog-zh) | [Changelog](https://github.com/lj5645/tracker-enhanced/wiki/Changelog) |
+          ---
+
+          ### English
+
+          High-performance BitTorrent tracker (UDP / HTTP / WebSocket).
+          Full documentation: [Wiki Home](https://github.com/lj5645/tracker-enhanced/wiki/Home)
+
+          **Quick Start**
+
+          | Platform | File | Protocols |
+          |------|------|------|
+          | Linux x86_64 | `aquatic-linux-x86_64` | ${{ inputs.build_udp == true && 'UDP' || '' }}${{ inputs.build_http == true && ' / HTTP' || '' }}${{ inputs.build_ws == true && ' / WebSocket' || '' }} |
+          | Windows x86_64 | `aquatic-windows-x86_64.exe` | UDP |
+
+          ```bash
+          chmod +x aquatic-linux-x86_64
+          ./aquatic-linux-x86_64 -p > config.toml
+          ./aquatic-linux-x86_64 udp  -c config.toml
+          ./aquatic-linux-x86_64 http -c config.toml
+          ./aquatic-linux-x86_64 ws   -c config.toml
+          ```
+
+          **Requirements**
+
+          - **glibc >= 2.34** (Debian 12+, Ubuntu 22.04+, RHEL 9; Ubuntu 20.04 / Debian 11 are too old)
+          - HTTP / WebSocket need **Linux kernel >= 5.8** (io_uring); inside containers use
+            `--security-opt seccomp=unconfined`
+          - **No extra shared libraries**: official builds exclude CPU pinning, no hwloc needed
+
+          **Docs**: [Getting Started](https://github.com/lj5645/tracker-enhanced/wiki/Getting-Started) ·
+          [Configuration](https://github.com/lj5645/tracker-enhanced/wiki/Configuration) ·
+          [Features](https://github.com/lj5645/tracker-enhanced/wiki/Features) ·
+          [Monitoring](https://github.com/lj5645/tracker-enhanced/wiki/Monitoring) ·
+          [Performance Tuning](https://github.com/lj5645/tracker-enhanced/wiki/Performance-Tuning) ·
+          [Deployment](https://github.com/lj5645/tracker-enhanced/wiki/Deployment) ·
+          [Changelog](https://github.com/lj5645/tracker-enhanced/wiki/Changelog)
 
         draft: false
         prerelease: ${{ inputs.prerelease == true }}
