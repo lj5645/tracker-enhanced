@@ -151,31 +151,21 @@ jobs:
         tag_name: ${{ inputs.version }}
         name: Aquatic Tracker 增强版 ${{ inputs.version }}
         body: |
-          ## Aquatic BitTorrent Tracker 增强版
+          ## Aquatic BitTorrent Tracker 增强版 ${{ inputs.version }}
 
-          基于 Aquatic 的高性能 BitTorrent Tracker，新增安全防护和性能优化功能。
+          高性能 BitTorrent Tracker（UDP / HTTP / WebSocket）。
+          **完整文档、全部配置项与运维指南见 [Wiki](https://github.com/lj5645/tracker-enhanced/wiki)。**
 
-          ### 功能特性
-          - IP 封禁（支持 CIDR 网段）
-          - 客户端封禁（吸血客户端拦截）
-          - 请求过滤（SQL 注入、路径遍历、爬虫拦截）
-          - TCP Keepalive（死连接快速清理）
-          - 连接数限制（防止连接风暴）
-          - Socket 缓冲区优化（防止高负载丢包）
-          - CPU 绑定（源码支持；**本版本未编译此功能**）
-          - 热重载配置（SIGUSR1/SIGUSR2）
-          - Prometheus 指标导出
+          ### 快速开始
 
-          ### 下载文件
-          | 平台 | 文件 | 包含协议 |
-          |------|------|----------|
+          | 平台 | 文件 | 协议 |
+          |------|------|------|
           | Linux x86_64 | `aquatic-linux-x86_64` | ${{ inputs.build_udp == true && 'UDP' || '' }}${{ inputs.build_http == true && ' / HTTP' || '' }}${{ inputs.build_ws == true && ' / WebSocket' || '' }} |
-          | Windows x86_64 | `aquatic-windows-x86_64.exe` | UDP（Windows 不支持 HTTP/WebSocket） |
+          | Windows x86_64 | `aquatic-windows-x86_64.exe` | UDP |
 
-          ### 使用方法
           ```bash
-          # Linux
           chmod +x aquatic-linux-x86_64
+          ./aquatic-linux-x86_64 -p > config.toml
           ./aquatic-linux-x86_64 udp  -c config.toml
           ./aquatic-linux-x86_64 http -c config.toml
           ./aquatic-linux-x86_64 ws   -c config.toml
@@ -184,42 +174,25 @@ jobs:
           .\aquatic-windows-x86_64.exe udp -c config.toml
           ```
 
-          运行 `./aquatic-linux-x86_64 --help` 可查看当前二进制实际包含的协议。
-          一份 `config.toml` 里同时包含 `[udp]` / `[http]` / `[ws]` 三段，启动哪个协议由
-          命令行决定；完整默认模板可用 `./aquatic -p` 生成。
-          示例配置与封禁列表示例请从仓库根目录获取，Release 仅提供编译产物。
+          ### 环境要求
 
-          ### 运行时依赖
-          - **glibc ≥ 2.34**（实测最高符号需求 GLIBC_2.34：Debian 12+、Ubuntu 22.04+、RHEL 9 满足；Ubuntu 20.04 / Debian 11 的 2.31 不满足）
-          - HTTP / WebSocket Tracker 需要 **Linux 内核 ≥ 5.8**（glommio 依赖 io_uring；
-            容器内需放开 seccomp，例如 `--security-opt seccomp=unconfined`）
-          - **本版本未编译 CPU 绑定功能，无需安装 hwloc / libhwloc**；
-            二进制除 glibc 外不需要任何额外动态库
-          - 需要 CPU 绑定功能请自行编译：`--features cpu-pinning`（编译时需 libhwloc-dev）
-          - UDP Tracker 支持 Linux 和 Windows（无 io_uring 要求）
+          - **glibc ≥ 2.34**（Debian 12+、Ubuntu 22.04+、RHEL 9；Ubuntu 20.04 / Debian 11 不满足）
+          - HTTP / WebSocket 需要 **Linux 内核 ≥ 5.8**（io_uring）；容器内需
+            `--security-opt seccomp=unconfined`
+          - **无额外动态库依赖**：官方构建未编译 CPU 绑定，无需 hwloc / libhwloc
 
-          ### 配套运维工具（仓库内，推荐使用）
-          **`deploy/tracker-tune.sh`** — 内核/系统一键调优，多发行版自适应
-          （Debian/Ubuntu、RHEL/CentOS/Rocky/Alma/Fedora、openSUSE、Arch、Alpine）：
-          ```bash
-          sudo ./deploy/tracker-tune.sh check     # 环境自检（只读）
-          sudo ./deploy/tracker-tune.sh apply     # 11 项内核参数 + ulimit + NOTRACK + 持久化
-          sudo ./deploy/tracker-tune.sh status    # 状态总览
-          sudo ./deploy/tracker-tune.sh rollback  # 一键回滚
-          ```
-          自动探测包管理器与 init 系统；可选 `--with-ring`（网卡 ring 调满）、
-          `--with-rps`（RPS/RFS 多核分流）。参数详解见
-          [docs/performance-tuning.md](https://github.com/lj5645/tracker-enhanced/blob/master/docs/performance-tuning.md)。
+          ### 文档
 
-          **`deploy/aquatic-tracker-{http,udp}.service`** — systemd 单元
-          （`Restart=always` 崩溃自愈，日志 append 到原有文件）：
-          ```bash
-          sudo cp deploy/aquatic-tracker-*.service /etc/systemd/system/
-          sudo systemctl daemon-reload
-          sudo systemctl enable --now aquatic-tracker-http aquatic-tracker-udp
-          ```
+          | 主题 | 中文 | English |
+          |---|---|---|
+          | 快速开始（含从零安装） | [快速开始](https://github.com/lj5645/tracker-enhanced/wiki/Getting-Started-zh) | [Getting Started](https://github.com/lj5645/tracker-enhanced/wiki/Getting-Started) |
+          | **全部配置项** | [配置说明](https://github.com/lj5645/tracker-enhanced/wiki/Configuration-zh) | [Configuration](https://github.com/lj5645/tracker-enhanced/wiki/Configuration) |
+          | 封禁 / 过滤 / 自动封禁 | [增强功能](https://github.com/lj5645/tracker-enhanced/wiki/Features-zh) | [Features](https://github.com/lj5645/tracker-enhanced/wiki/Features) |
+          | 监控 | [监控](https://github.com/lj5645/tracker-enhanced/wiki/Monitoring-zh) | [Monitoring](https://github.com/lj5645/tracker-enhanced/wiki/Monitoring) |
+          | 内核调优 / NOTRACK | [性能调优](https://github.com/lj5645/tracker-enhanced/wiki/Performance-Tuning-zh) | [Performance Tuning](https://github.com/lj5645/tracker-enhanced/wiki/Performance-Tuning) |
+          | systemd / 升级 / 日志 | [部署](https://github.com/lj5645/tracker-enhanced/wiki/Deployment-zh) | [Deployment](https://github.com/lj5645/tracker-enhanced/wiki/Deployment) |
+          | 版本变更 | [更新日志](https://github.com/lj5645/tracker-enhanced/wiki/Changelog-zh) | [Changelog](https://github.com/lj5645/tracker-enhanced/wiki/Changelog) |
 
-          > NOTRACK 要求 tracker 直接监听宿主机端口；经 DNAT / Docker 端口映射时不可用。
         draft: false
         prerelease: ${{ inputs.prerelease == true }}
         fail_on_unmatched_files: false
