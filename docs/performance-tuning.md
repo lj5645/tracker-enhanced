@@ -227,7 +227,7 @@ tracker 作为服务端基本不主动建连，这项主要影响本机上的其
 
 ## 6. 验证与监控
 
-### 5.1 部署后验证
+### 6.1 部署后验证
 
 ```bash
 # 参数是否全部生效（每行应为 OK）
@@ -243,7 +243,7 @@ iptables -t raw -L PREROUTING -n -v | grep 6969
 netstat -su | grep -E 'receive buffer errors|packet receive errors'
 ```
 
-### 5.2 常态化关注
+### 6.2 常态化关注
 
 | 指标 | 健康范围 | 异常时的处理 |
 |---|---|---|
@@ -252,7 +252,7 @@ netstat -su | grep -E 'receive buffer errors|packet receive errors'
 | `nstat -az TcpExtListenOverflows` | 保持 0 | 增长说明 `somaxconn`/`backlog` 不够 |
 | `netstat -su` 的 receive buffer errors | 0 | 增长说明 `rmem_max` 仍偏小或 PPS 超过网卡能力 |
 
-### 5.3 未纳入脚本、但值得评估的参数
+### 6.3 未纳入脚本、但值得评估的参数
 
 | 参数 | 建议 | 说明 |
 |---|---|---|
