@@ -473,6 +473,56 @@ GRAFANA_ADMIN_PASSWORD='strong-password' docker compose up -d
 
 另外 `aquatic_torrents` 的更新周期由 `torrent_count_update_interval` 控制（默认 300 秒），不是实时值；Peer 数则是实时的。
 
+## 内核与系统调优
+
+仓库提供 `deploy/tracker-tune.sh`：多发行版自适应的内核/系统调优脚本。
+完整说明见 [docs/performance-tuning.md](docs/performance-tuning.md)。
+
+### 支持范围
+
+| 发行版 | 状态 | 说明 |
+|---|---|---|
+| Debian 12/13、Ubuntu 20.04+ | ✅ 已验证/预期可用 | systemd + apt |
+| RHEL / Rocky / Alma 8/9、Fedora | ✅ 预期可用 | firewalld 需额外处理（reload 会清 raw 表规则） |
+| openSUSE / SLES、Arch / Manjaro | ✅ 预期可用 | zypper / pacman |
+| Alpine、CentOS 7 | ⚠️ 部分可用 | OpenRC / sysvinit 持久化可用；缺失的依赖项自动 SKIP |
+
+脚本按 `/etc/os-release` 探测家族，**包管理器**（apt/dnf/yum/zypper/pacman/apk）、
+**init**（systemd / OpenRC / sysvinit）与**防火墙后端**（iptables-legacy、iptables-nft、
+纯 nftables）全部自适应，不需要手动改脚本。
+
+### 用法
+
+```bash
+# 环境自检（只读，不改任何配置）
+sudo ./deploy/tracker-tune.sh check
+
+# 应用：11 项内核参数 + ulimit + tracker 端口 NOTRACK 豁免 + 开机持久化
+sudo ./deploy/tracker-tune.sh apply
+
+# 可选：网卡 ring buffer 调满、RPS/RFS 多核软中断分流
+sudo ./deploy/tracker-tune.sh apply --with-ring --with-rps
+
+# 状态总览 / 微调单个参数 / 一键回滚
+sudo ./deploy/tracker-tune.sh status
+sudo ./deploy/tracker-tune.sh set net.core.somaxconn 32768
+sudo ./deploy/tracker-tune.sh rollback
+```
+
+### 优化内容
+
+| 类别 | 内容 |
+|---|---|
+| conntrack | max 4194304、hashsize 1M；tracker 端口打 NOTRACK（流量不进 conntrack 表） |
+| 连接队列 | `somaxconn` / `netdev_max_backlog` / `tcp_max_syn_backlog` = 65535 |
+| socket 缓冲 | `rmem_max` / `wmem_max` = 16 MB |
+| TIME_WAIT | `max_tw_buckets` 262144、`fin_timeout` 15s、`tw_reuse` 1 |
+| 文件描述符 | `nofile` 1048576（limits.conf + systemd `DefaultLimitNOFILE`） |
+| 持久化 | systemd unit / OpenRC local.d / sysvinit rc.local 自动适配 |
+
+> NOTRACK 只适用于 tracker **直接监听宿主机端口**的场景；若端口经 DNAT 或
+> Docker 端口映射则不能启用（会破坏端口映射），详见文档 5.1 节。
+
 ## 编译
 
 ```bash
@@ -513,6 +563,14 @@ crates/
 ├── http/                # HTTP Tracker
 ├── udp/                 # UDP Tracker
 └── ws/                  # WebTorrent Tracker
+
+deploy/                  # 生产运维资产
+├── tracker-tune.sh          # 多发行版内核/系统调优脚本
+├── aquatic-tracker-http.service   # systemd 单元（崩溃自愈）
+└── aquatic-tracker-udp.service
+
+docs/
+└── performance-tuning.md    # 调优参数逐项说明
 ```
 
 ## 许可证

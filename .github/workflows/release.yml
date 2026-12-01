@@ -198,13 +198,28 @@ jobs:
           - 需要 CPU 绑定功能请自行编译：`--features cpu-pinning`（编译时需 libhwloc-dev）
           - UDP Tracker 支持 Linux 和 Windows（无 io_uring 要求）
 
-          ### 系统优化建议
+          ### 配套运维工具（仓库内，推荐使用）
+          **`deploy/tracker-tune.sh`** — 内核/系统一键调优，多发行版自适应
+          （Debian/Ubuntu、RHEL/CentOS/Rocky/Alma/Fedora、openSUSE、Arch、Alpine）：
           ```bash
-          ulimit -n 1048576
-          sudo sysctl -w fs.file-max=1048576
-          sudo sysctl -w net.core.rmem_max=8388608
-          sudo sysctl -w net.core.wmem_max=8388608
+          sudo ./deploy/tracker-tune.sh check     # 环境自检（只读）
+          sudo ./deploy/tracker-tune.sh apply     # 11 项内核参数 + ulimit + NOTRACK + 持久化
+          sudo ./deploy/tracker-tune.sh status    # 状态总览
+          sudo ./deploy/tracker-tune.sh rollback  # 一键回滚
           ```
+          自动探测包管理器与 init 系统；可选 `--with-ring`（网卡 ring 调满）、
+          `--with-rps`（RPS/RFS 多核分流）。参数详解见
+          [docs/performance-tuning.md](https://github.com/lj5645/tracker-enhanced/blob/master/docs/performance-tuning.md)。
+
+          **`deploy/aquatic-tracker-{http,udp}.service`** — systemd 单元
+          （`Restart=always` 崩溃自愈，日志 append 到原有文件）：
+          ```bash
+          sudo cp deploy/aquatic-tracker-*.service /etc/systemd/system/
+          sudo systemctl daemon-reload
+          sudo systemctl enable --now aquatic-tracker-http aquatic-tracker-udp
+          ```
+
+          > NOTRACK 要求 tracker 直接监听宿主机端口；经 DNAT / Docker 端口映射时不可用。
         draft: false
         prerelease: ${{ inputs.prerelease == true }}
         fail_on_unmatched_files: false
