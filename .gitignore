@@ -14,3 +14,6 @@ __pycache__/
 /monitoring/
 /config/grafana/
 /config/prometheus.yml
+
+# Local-only project journal (never pushed)
+OpenTracker-项目全程记录-*.md
